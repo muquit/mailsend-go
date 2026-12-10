@@ -15,6 +15,16 @@
   - [Installing using Scoop on Windows](#installing-using-scoop-on-windows)
   - [Installing using Winget on Windows](#installing-using-winget-on-windows)
 - [Compiling from source](#compiling-from-source)
+- [Configuration File](#configuration-file)
+  - [File Format](#file-format)
+    - [Supported Keys](#supported-keys)
+    - [Precedence](#precedence)
+  - [Security](#security)
+    - [Threat model](#threat-model)
+    - [Credentials in the file](#credentials-in-the-file)
+    - [Permission and ownership check (Unix)](#permission-and-ownership-check-unix)
+    - [Error messages](#error-messages)
+    - [TLS](#tls)
 - [Examples](#examples)
   - [Show SMTP server information](#show-smtp-server-information)
     - [StartTLS will be used if server supports it](#starttls-will-be-used-if-server-supports-it)
@@ -24,6 +34,7 @@
   - [Send mail with a text message](#send-mail-with-a-text-message)
   - [Send mail with a HTML message](#send-mail-with-a-html-message)
   - [Send mail with a HTML message, use XOAUTH2](#send-mail-with-a-html-message-use-xoauth2)
+  - [Use a configuration file](#use-a-configuration-file)
   - [Attach a PDF file](#attach-a-pdf-file)
   - [Attach a PDF file and an image](#attach-a-pdf-file-and-an-image)
   - [Attach a PDF file and embed an image](#attach-a-pdf-file-and-embed-an-image)
@@ -96,9 +107,9 @@ course)
 
 # Synopsis
 ```
- Version: @($) mailsend-go v1.0.14
+ Version: @($) mailsend-go v1.0.15
  https://github.com/muquit/mailsend-go
- Compiled with go version: go1.27.3
+ Compiled with go version: go1.27.4
 
  mailsend-go [options]
   Where the options are:
@@ -123,6 +134,7 @@ course)
   -info                  - Print info about SMTP server and exit
   -printCerts            - Print Certificates when connecting over TLS/SSL,
                            with -info or when sending mail. Default is No
+  -conf file             - load settings from a YAML config file
   -ssl                   - SMTP over SSL. Default is StartTLS
   -verifyCert            - Verify Certificate in connection. Default is No
   -ex                    - show examples
@@ -169,10 +181,10 @@ XOAUTH2 helper:
 
 ```
 ➤ govulncheck --version
-Go: go1.27.3
-Scanner: govulncheck@v1.9.0
+Go: go1.27.4
+Scanner: govulncheck@v1.8.0
 DB: https://vuln.go.dev
-DB updated: 2026-10-27 21:16:18 +0000 UTC
+DB updated: 2026-12-04 21:12:45 +0000 UTC
 
 ```
 
@@ -185,15 +197,16 @@ Checking the code against the vulnerabilities...
 The package pattern matched the following 2 root packages:
   github.com/muquit/mailsend-go/pkg/version
   github.com/muquit/mailsend-go
-Govulncheck scanned the following 2 modules and the go1.27.3 standard library:
+Govulncheck scanned the following 3 modules and the go1.27.4 standard library:
   github.com/muquit/mailsend-go
   github.com/muquit/gomail@v1.0.4
+  go.yaml.in/yaml/v3@v3.0.6
 
 No vulnerabilities found.
 ```
 
 --
-updated: Oct-30-2026
+updated: Dec-09-2026
 
 # Version 1.0.14 (Oct-28-2026)
 The current stable version of mailsend-go is 1.0.14, released on Oct-28-2026.
@@ -399,6 +412,152 @@ github.com/muquit/mailsend-go
 github.com/muquit/gomail v1.0.2
 github.com/muquit/quotedprintable v0.0.0-20250204043250-71206103869d
 ```
+# Configuration File
+
+**Introduced in v1.0.15**
+
+The option `-conf file` loads connection, authentication and sender/recipient
+settings from a YAML file. It is useful for tools that invoke `mailsend-go`
+(monitoring tools, cron jobs, etc.), because the command stays short and
+`-pass` and `-token` do not appear in `ps` output, shell history or logs.
+
+The file is only read when `-conf` is given. Without it, nothing changes.
+
+```bash
+mailsend-go -conf ~/.config/mailsend-go.yaml -sub "Disk full" \
+    body -msg "/var is 98% full"
+```
+
+To keep the password out of the file, set it with an environment variable
+(`SMTP_USER_PASS` or `SMTP_OAUTH_TOKEN`) before running `mailsend-go`:
+
+```bash
+ export SMTP_USER_PASS='your password'
+```
+
+> [!TIP]
+> If your shell has `HISTCONTROL=ignorespace` set (the default in many
+> bash setups), type a single leading space before the `export` command to
+> keep the password out of your shell history. In zsh, the same is done with
+> `setopt HIST_IGNORE_SPACE`.
+
+## File Format
+
+YAML, flat key/value pairs. Key names match the command line flags. JSON is
+not supported.
+
+```yaml
+# mailsend-go.yaml
+smtp: smtp.example.com
+port: 465
+ssl: true
+domain: myhost.example.com
+verifyCert: true
+
+user: alerts@example.com
+# pass: better to leave this out and use the SMTP_USER_PASS env variable
+
+f: alerts@example.com
+fname: Monitoring
+to:
+  - ops@example.com
+  - oncall@example.com
+```
+
+STARTTLS is the default. Set `ssl: true` for SSL/TLS (same as `-ssl`).
+For OAuth2, set `oauth2: true` and supply the token with `SMTP_OAUTH_TOKEN`
+(or `token` in the file).
+
+### Supported Keys
+
+| Key          | Same as flag   | Type            | Description                                        |
+|--------------|----------------|-----------------|----------------------------------------------------|
+| `smtp`       | `-smtp`        | string          | SMTP server host name or IP address                |
+| `use`        | `-use`         | string          | Well known provider: gmail, yahoo, outlook, gmx, zoho, aol. Sets server, port and ssl |
+| `port`       | `-port`        | integer         | SMTP server port. Default is 587                   |
+| `domain`     | `-domain`      | string          | Domain name for SMTP HELO. Default is localhost    |
+| `ssl`        | `-ssl`         | boolean         | SMTP over SSL/TLS. Default is STARTTLS             |
+| `verifyCert` | `-verifyCert`  | boolean         | Verify the server certificate. Default is no       |
+| `user`       | `auth -user`   | string          | Username for authentication (the email address for OAuth2) |
+| `pass`       | `auth -pass`   | string          | Password for basic authentication. Prefer `SMTP_USER_PASS` |
+| `oauth2`     | `auth -oauth2` | boolean         | Use OAuth2 (XOAUTH2) instead of a password         |
+| `token`      | `auth -token`  | string          | OAuth2 access token. Prefer `SMTP_OAUTH_TOKEN`     |
+| `f`          | `-f`           | string          | Sender email address                               |
+| `fname`      | `-fname`       | string          | Sender name                                        |
+| `to`         | `-t`           | list of strings | Recipient addresses                                |
+| `cc`         | `-cc`          | list of strings | Carbon copy addresses                              |
+| `bcc`        | `-bcc`         | list of strings | Blind carbon copy addresses                        |
+| `rt`         | `-rt`          | string          | Reply-to address                                   |
+| `cs`         | `-cs`          | string          | Character set for text/HTML. Default is utf-8      |
+
+Unknown keys are an error (catches typos such as `prot: 465`). Per-message
+options (`-sub`, `body`, `attach`, `header`) and `-list`, `-log`, `-q`,
+`-info`, `-printCerts` are not supported in the file. The file is limited
+to 64 KB and must be a regular file. `${VAR}` and `~` are not expanded.
+
+### Precedence
+
+Highest to lowest:
+
+1. Command line flags
+2. Environment variables (`SMTP_USER_PASS`, `SMTP_OAUTH_TOKEN`)
+3. Configuration file
+
+A flag for `to`, `cc` or `bcc` **replaces** the file's list, it does not
+append. If an `auth` command is given on the command line, it replaces the
+file's authentication settings.
+
+`ssl`, `verifyCert` and `oauth2` have no negated form, so a flag can turn them
+on but never off. If a setting must vary between runs, leave it out of the
+file and pass the flag when needed.
+
+## Security
+
+### Threat model
+
+The file (like an environment variable or a command line option) protects
+against:
+
+* other local users reading the credentials (file permissions, ownership)
+* accidental exposure in `ps` output, shell history and logs
+* misconfiguration, such as a file left world-readable
+
+It does **not** protect against anyone who already has access to your
+account. Such a person can read the file, read the process environment, or
+simply run `mailsend-go` with the same configuration. For the same reason,
+obfuscating or encrypting values in the file is not supported: the key would
+have to be stored where the program can reach it, so it only moves the secret.
+
+### Credentials in the file
+
+The file is plaintext. It is better to keep non-secret settings in the file
+and supply the password with `SMTP_USER_PASS` (or `SMTP_OAUTH_TOKEN`) from
+your secret store. `pass` and `token` are allowed in the file, but not
+recommended.
+
+### Permission and ownership check (Unix)
+
+If the file contains `pass` or `token`, `mailsend-go` refuses to run when:
+
+* the file is accessible by group or others. Run `chmod 600 file.yaml`
+* the file is owned by someone other than the current user or root
+
+Both checks are done on the opened file, not the path. If the file has no
+secrets, they are skipped.
+
+On Windows no permission or ownership check is done. Use NTFS ACLs to
+restrict the file to your user.
+
+### Error messages
+
+Errors report only the line number (and the key name for an unknown key),
+never the value, because a value may be a password.
+
+### TLS
+
+A file can only turn `ssl` and `verifyCert` on, it cannot weaken what the
+command line asked for.
+
 # Examples
 
 Each example mailsend-go command is a single line. In Unix back slash \ 
@@ -722,6 +881,33 @@ The environment variable "SMTP_OAUTH_TOKEN" can be used instead of the flag
      -msg "<b>hello, world!</b>"
 ```
 
+## Use a configuration file
+
+Put the connection settings in a YAML file and use `-conf`. Flags override
+the file. See [Configuration File](#configuration-file) for all keys and the
+security notes.
+
+```
+# ~/.config/mailsend-go.yaml
+smtp: smtp.example.com
+port: 465
+ssl: true          # leave out for StartTLS
+user: alerts@example.com
+f: alerts@example.com
+fname: Monitoring
+to:
+  - ops@example.com
+```
+
+```
+    export SMTP_USER_PASS='secret'
+    mailsend-go -conf ~/.config/mailsend-go.yaml -sub "Disk full" \
+     body -msg "/var is 98% full"
+```
+
+For OAuth2, set `oauth2: true` in the file and export `SMTP_OAUTH_TOKEN`.
+If `pass` or `token` is in the file, it must be `chmod 600`.
+
 ## Attach a PDF file
 MIME type will be detected. Content-Disposition will be set to "attachment",
 Content-Transfer-Encoding will be "Base64". Notice, "attach" is a command it
@@ -908,7 +1094,7 @@ If there are any gotchas or need more clarification, please send a pull request 
 ```
 License is MIT
 
-Copyright © 2018-present muquit@muquit.com
+Copyright © 2018-present https://www.muquit.com/
 
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the "Software"),
@@ -935,4 +1121,4 @@ Original [mailsend](https://github.com/muquit/mailsend) (in C)
 
 
 ---
-<sub>TOC/glossary expansion by https://github.com/muquit/markdown-toc-go v1.0.6 on Oct-31-2026</sub>
+<sub>TOC/glossary expansion by https://github.com/muquit/markdown-toc-go v1.0.6 on Dec-09-2026</sub>

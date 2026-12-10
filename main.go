@@ -656,6 +656,7 @@ func showUsageAndExit() {
   -info                  - Print info about SMTP server and exit
   -printCerts            - Print Certificates when connecting over TLS/SSL,
                            with -info or when sending mail. Default is No
+  -conf file             - load settings from a YAML config file
   -ssl                   - SMTP over SSL. Default is StartTLS
   -verifyCert            - Verify Certificate in connection. Default is No
   -ex                    - show examples
@@ -829,7 +830,7 @@ func constructMail(fromName string, fromAddress string, toName string, toAddress
 }
 
 func sendMail() {
-	logFile("- mailsend-go v%s starts -\n", version.Get())
+	logFile("- mailsend-go %s starts -\n", version.Get())
 	o := mailsend.options
 	logDebug("Subject: %s\n", o.Subject)
 	logDebug("From: %s\n", o.From)
@@ -951,7 +952,7 @@ func sendMail() {
 	}
 	logFile("Mail Sent Successfully\n")
 
-	logFile("- mailsend-go v%s ends -\n", version.Get())
+	logFile("- mailsend-go %s ends -\n", version.Get())
 }
 
 // return content of the file as string
@@ -1019,10 +1020,22 @@ func openLogfile() {
 
 func main() {
 	args := os.Args
-	if len(args) == 0 {
+	// os.Args[0] is the program name; with no other arguments print help
+	// and exit 0 (package validators such as winget run the exe bare)
+	if len(args) <= 1 {
 		showUsageAndExit()
 	}
 	args = args[1:]
+	// -conf is applied first so that command line flags override the file
+	if confPath, ok := findConfArg(args); ok {
+		c, err := loadConf(confPath)
+		if err != nil {
+			fatalError("%s\n", err)
+		}
+		if err := applyConf(c); err != nil {
+			fatalError("%s\n", err)
+		}
+	}
 	argc := len(args)
 	for i := 0; i < argc; i++ {
 		arg := args[i]
@@ -1036,6 +1049,8 @@ func main() {
 				fatalError("Missing value for %s\n", arg)
 			}
 			mailsend.options.Domain = args[i]
+		} else if arg == "-conf" || arg == "--conf" {
+			i++ // already loaded above
 		} else if arg == "-ex" || arg == "--ex" || arg == "-example" || arg == "--example" {
 			showExamplesAndExit()
 		} else if arg == "-t" || arg == "-to" || arg == "--t" || arg == "--to" {
@@ -1085,29 +1100,8 @@ func main() {
 			if i == argc {
 				fatalError("Missing value for %s\n", arg)
 			}
-			if args[i] == "gmail" {
-				mailsend.options.SMTPServer = "smtp.gmail.com"
-				mailsend.options.Port = 587
-			} else if args[i] == "yahoo" {
-				mailsend.options.SMTPServer = "smtp.mail.yahoo.com"
-				mailsend.options.Port = 465
-				mailsend.options.Ssl = true
-			} else if args[i] == "outlook" {
-				mailsend.options.SMTPServer = "smtp.live.com"
-				mailsend.options.Port = 587
-			} else if args[i] == "gmx" {
-				mailsend.options.SMTPServer = "smtp.gmx.com"
-				mailsend.options.Port = 465
-				mailsend.options.Ssl = true
-			} else if args[i] == "zoho" {
-				mailsend.options.SMTPServer = "smtp.zoho.com"
-				mailsend.options.Port = 465
-				mailsend.options.Ssl = true
-			} else if args[i] == "aol" {
-				mailsend.options.SMTPServer = "smtp.aol.com"
-				mailsend.options.Port = 587
-			} else {
-				fatalError("Mailprovider '%s' not known\n", args[i])
+			if err := applyProvider(args[i]); err != nil {
+				fatalError("%s\n", err)
 			}
 		} else if arg == "-smtp" || arg == "--smtp" {
 			i++
@@ -1183,6 +1177,12 @@ func main() {
 			fatalError("Unknown option %s\n", arg)
 		}
 	}
+	// auth from the config file, unless "auth" was given on the command line
+	if mailsend.auth.Username == "" {
+		if err := resolveConfAuth(); err != nil {
+			fatalError("%s\n", err)
+		}
+	}
 	if mailsend.options.PrintSMTPInfo {
 		logDebug("Verify cert: %v\n", mailsend.options.VerifyCert)
 		xprintSMTPInfo()
@@ -1197,7 +1197,7 @@ func main() {
 
 	errors := validateGlobalFlags()
 	if len(errors) > 0 {
-		fmt.Printf("\nmailsend-go v%s\n\n", version.Get())
+		fmt.Printf("\nmailsend-go %s\n\n", version.Get())
 		for _, err := range errors {
 			fmt.Printf("ERROR: %s\n", err.Error())
 		}

@@ -1,8 +1,8 @@
 # Synopsis
 ```
- Version: @($) mailsend-go v1.0.14
+ Version: @($) mailsend-go v1.0.15
  https://github.com/muquit/mailsend-go
- Compiled with go version: go1.27.3
+ Compiled with go version: go1.27.4
 
  mailsend-go [options]
   Where the options are:
@@ -27,6 +27,7 @@
   -info                  - Print info about SMTP server and exit
   -printCerts            - Print Certificates when connecting over TLS/SSL,
                            with -info or when sending mail. Default is No
+  -conf file             - load settings from a YAML config file
   -ssl                   - SMTP over SSL. Default is StartTLS
   -verifyCert            - Verify Certificate in connection. Default is No
   -ex                    - show examples

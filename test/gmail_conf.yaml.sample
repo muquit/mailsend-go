@@ -1,0 +1,18 @@
+# Sample -conf file for test/test_conf_gmail.sh
+# Copy to ~/.config/mailsend-go-gmail.yaml and chmod 600 it.
+smtp: smtp.gmail.com
+port: 587              # STARTTLS. Use port 465 with "ssl: true" for SSL/TLS
+verifyCert: true
+
+user: you@gmail.com
+# Better to leave pass out and: export SMTP_USER_PASS='your app password'
+# pass: your-gmail-app-password
+
+# For OAuth2 instead of a password:
+# oauth2: true
+# export SMTP_OAUTH_TOKEN='access token'
+
+f: you@gmail.com
+fname: mailsend-go test
+to:
+  - you@gmail.com

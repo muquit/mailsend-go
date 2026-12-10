@@ -321,6 +321,33 @@ The environment variable "SMTP_OAUTH_TOKEN" can be used instead of the flag
      -msg "<b>hello, world!</b>"
 ```
 
+## Use a configuration file
+
+Put the connection settings in a YAML file and use `-conf`. Flags override
+the file. See [Configuration File](#configuration-file) for all keys and the
+security notes.
+
+```
+# ~/.config/mailsend-go.yaml
+smtp: smtp.example.com
+port: 465
+ssl: true          # leave out for StartTLS
+user: alerts@example.com
+f: alerts@example.com
+fname: Monitoring
+to:
+  - ops@example.com
+```
+
+```
+    export SMTP_USER_PASS='secret'
+    mailsend-go -conf ~/.config/mailsend-go.yaml -sub "Disk full" \
+     body -msg "/var is 98% full"
+```
+
+For OAuth2, set `oauth2: true` in the file and export `SMTP_OAUTH_TOKEN`.
+If `pass` or `token` is in the file, it must be `chmod 600`.
+
 ## Attach a PDF file
 MIME type will be detected. Content-Disposition will be set to "attachment",
 Content-Transfer-Encoding will be "Base64". Notice, "attach" is a command it
