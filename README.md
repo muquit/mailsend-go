@@ -414,7 +414,7 @@ github.com/muquit/quotedprintable v0.0.0-20250204043250-71206103869d
 ```
 # Configuration File
 
-**Introduced in v1.0.15, Not released it, code checked in (Dec-09-2026)**
+**Introduced in v1.0.15**
 
 The option `-conf file` loads connection, authentication and sender/recipient
 settings from a YAML file. It is useful for tools that invoke `mailsend-go`
