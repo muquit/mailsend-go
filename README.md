@@ -6,7 +6,7 @@
 - [Contributing](#contributing)
 - [Synopsis](#synopsis)
 - [Vulnerability Check](#vulnerability-check)
-- [Version 1.0.14 (Oct-28-2026)](#version-1014-oct-28-2026)
+- [Version 1.0.15 (Dec-10-2026)](#version-1015-dec-10-2026)
 - [Downloading and Installing](#downloading-and-installing)
   - [Installing using Homebrew on Mac](#installing-using-homebrew-on-mac)
     - [Installing](#installing)
@@ -109,7 +109,7 @@ course)
 ```
  Version: @($) mailsend-go v1.0.15
  https://github.com/muquit/mailsend-go
- Compiled with go version: go1.27.4
+ Compiled with go version: go1.27.5
 
  mailsend-go [options]
   Where the options are:
@@ -181,10 +181,10 @@ XOAUTH2 helper:
 
 ```
 ➤ govulncheck --version
-Go: go1.27.4
+Go: go1.27.5
 Scanner: govulncheck@v1.8.0
 DB: https://vuln.go.dev
-DB updated: 2026-12-04 21:12:45 +0000 UTC
+DB updated: 2026-12-10 21:46:02 +0000 UTC
 
 ```
 
@@ -197,7 +197,7 @@ Checking the code against the vulnerabilities...
 The package pattern matched the following 2 root packages:
   github.com/muquit/mailsend-go/pkg/version
   github.com/muquit/mailsend-go
-Govulncheck scanned the following 3 modules and the go1.27.4 standard library:
+Govulncheck scanned the following 3 modules and the go1.27.5 standard library:
   github.com/muquit/mailsend-go
   github.com/muquit/gomail@v1.0.4
   go.yaml.in/yaml/v3@v3.0.6
@@ -206,10 +206,10 @@ No vulnerabilities found.
 ```
 
 --
-updated: Dec-09-2026
+updated: Dec-10-2026
 
-# Version 1.0.14 (Oct-28-2026)
-The current stable version of mailsend-go is 1.0.14, released on Oct-28-2026.
+# Version 1.0.15 (Dec-10-2026)
+The current stable version of mailsend-go is 1.0.15, released on Dec-10-2026.
 
 Please look at [ChangeLog](ChangeLog.md) for what has changed in the current version.
 
@@ -1121,4 +1121,4 @@ Original [mailsend](https://github.com/muquit/mailsend) (in C)
 
 
 ---
-<sub>TOC/glossary expansion by https://github.com/muquit/markdown-toc-go v1.0.6 on Dec-09-2026</sub>
+<sub>TOC/glossary expansion by https://github.com/muquit/markdown-toc-go v1.0.6 on Dec-10-2026</sub>

@@ -2,7 +2,7 @@
 ```
  Version: @($) mailsend-go v1.0.15
  https://github.com/muquit/mailsend-go
- Compiled with go version: go1.27.4
+ Compiled with go version: go1.27.5
 
  mailsend-go [options]
   Where the options are:

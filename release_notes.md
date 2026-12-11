@@ -1,4 +1,6 @@
-No code change. Rebuilt binaries with go 1.27.3 for [CVE-2026-111943](https://nvd.nist.gov/vuln/detail/cve-2026-111943)
+New option `-conf file` to load SMTP settings (smtp, port, ssl, verifyCert, 
+user, pass, oauth2, token, f, to, etc.) from a YAML file. 
+Fix [Issue #77](https://github.com/muquit/mailsend-go/issues/77).
 
 Please look at [ChangeLog](ChangeLog.md) for details.
 

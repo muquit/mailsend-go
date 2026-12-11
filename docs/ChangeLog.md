@@ -1,12 +1,11 @@
 # v1.0.15
 
-**Not released yet, code checked in however. Will be released as soon as I
-get some time**
-
 * Fix @ISSUE77@. New option `-conf file` loads SMTP settings (smtp, port, ssl,
-verifyCert, user, pass, oauth2, token, from, to, etc.) from a YAML file.
+verifyCert, user, pass, oauth2, token, f, to, etc.) from a YAML file.
 Command line flags override the file. A file with `pass` or `token` must be
 mode 0600 and owned by the user (Unix). Without `-conf`, nothing changes.
+> [!NOTE]
+> There is no need to update unless you need this feature.
 
 * Added test scripts for `-conf` in the `test/` directory:
   * `test_conf_checks.sh`: offline checks of file validation and security
@@ -16,7 +15,7 @@ mode 0600 and owned by the user (Unix). Without `-conf`, nothing changes.
   * `start_mailpit.sh` and `show_mailpit.sh`: start Mailpit with STARTTLS and
     login, and print the stored messages
 
-(Dec-09-2026)
+(Dec-10-2026)
 
 # v1.0.14
 
