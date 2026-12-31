@@ -575,6 +575,7 @@ func parseBodyCommandParams(args []string, command string) int {
 	j := 1
 	max := 6
 	body := NewBody()
+	messageProvided := false
 	for i := 1; i < argc; i++ {
 		arg := args[i]
 		showHelp(arg)
@@ -594,6 +595,7 @@ func parseBodyCommandParams(args []string, command string) int {
 			}
 			content := readFile(args[i])
 			body.content = string(content)
+			messageProvided = false
 			j = i
 		} else if arg == "-m" || arg == "-msg" || arg == "-message" || arg == "--m" || arg == "--msg" || arg == "--message" {
 			i++
@@ -601,6 +603,7 @@ func parseBodyCommandParams(args []string, command string) int {
 				fatalError("Missing value with %s for command %s\n", arg, command)
 			}
 			body.content = args[i]
+			messageProvided = true
 			j = i
 		} else if arg == "-mime-type" || arg == "--mime-type" {
 			i++
@@ -611,7 +614,8 @@ func parseBodyCommandParams(args []string, command string) int {
 			j = i
 		}
 	}
-	if len(body.content) == 0 {
+	// An explicitly empty -msg is valid, for example when sending only an attachment.
+	if !messageProvided && len(body.content) == 0 {
 		fatalError("Path of a text file or a message must be specified with -file or -msg for command %s\n", command)
 	}
 	// Bug #73 Jan-14-2026 
