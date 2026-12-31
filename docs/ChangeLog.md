@@ -1,3 +1,14 @@
+# v1.0.16 (not released yet)
+
+* Fix @ISSUE44@. An empty message such as `-msg ""` is now accepted. Before,
+mailsend-go stopped with an error. In a batch file, please keep the quotes
+(`-msg "%variable%"`), without them an empty variable still does the wrong
+thing. Thanks to horror894 for
+[PR #80](https://github.com/muquit/mailsend-go/pull/80).
+
+The fix is in the master branch but there's no release with it yet. To use it
+now, please build from source.
+
 # v1.0.15
 
 * Fix @ISSUE77@. New option `-conf file` loads SMTP settings (smtp, port, ssl,
